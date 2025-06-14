@@ -173,15 +173,16 @@
     <script type="importmap">
     {
         "imports": {
-            "@mediapipe/face_mesh": "https://cdn.skypack.dev/@mediapipe/face_mesh",
-            "@mediapipe/camera_utils": "https://cdn.skypack.dev/@mediapipe/camera_utils"
+            "@mediapipe/face_mesh": "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js",
+            "@mediapipe/camera_utils": "https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1620248257/camera_utils.js"
         }
     }
     </script>
 
     <script type="module">
-        import { FaceMesh } from '@mediapipe/face_mesh';
-        import { Camera } from '@mediapipe/camera_utils';
+        // Remove the imports and use the global MediaPipe objects instead
+        // import { FaceMesh } from '@mediapipe/face_mesh';
+        // import { Camera } from '@mediapipe/camera_utils';
 
         class SortingHatExperience {
             constructor() {
@@ -232,9 +233,24 @@
             async init() {
                 await this.generateSortingHat();
                 await this.setupCamera();
+                await this.waitForMediaPipe();
                 this.setupFaceDetection();
                 this.setupSpeechRecognition();
                 this.setupMicButton();
+            }
+
+            async waitForMediaPipe() {
+                // Wait for MediaPipe to load
+                return new Promise((resolve) => {
+                    const checkMediaPipe = () => {
+                        if (window.FaceMesh && window.Camera) {
+                            resolve();
+                        } else {
+                            setTimeout(checkMediaPipe, 100);
+                        }
+                    };
+                    checkMediaPipe();
+                });
             }
 
             async generateSortingHat() {
@@ -266,8 +282,8 @@
             }
 
             setupFaceDetection() {
-                this.faceMesh = new FaceMesh({
-                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+                this.faceMesh = new window.FaceMesh({
+                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/${file}`
                 });
 
                 this.faceMesh.setOptions({
@@ -279,7 +295,7 @@
 
                 this.faceMesh.onResults(this.onResults.bind(this));
 
-                this.camera = new Camera(this.video, {
+                this.camera = new window.Camera(this.video, {
                     onFrame: async () => {
                         await this.faceMesh.send({ image: this.video });
                     },
@@ -541,10 +557,20 @@
             }
         }
 
-        // Initialize the experience
-        new SortingHatExperience();
+        // Load MediaPipe scripts
+        const script1 = document.createElement('script');
+        script1.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1620248257/camera_utils.js';
+        document.head.appendChild(script1);
+
+        const script2 = document.createElement('script');
+        script2.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js';
+        document.head.appendChild(script2);
+
+        // Initialize the experience after scripts load
+        script2.onload = () => {
+            new SortingHatExperience();
+        };
     </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
-
